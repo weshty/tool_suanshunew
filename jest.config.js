@@ -24,6 +24,8 @@ const customJestConfig = {
     '!**/jest.config.js',
     '!**/jest.setup.js',
   ],
+  // 添加根目录配置，确保在不同环境中都能正确找到文件
+  rootDir: process.cwd(),
 }
 
 // createJestConfig 是导出的异步函数，Jest 会等待
