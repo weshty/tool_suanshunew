@@ -3,6 +3,14 @@ FROM node:20-alpine AS base
 # 安装一些 Alpine Linux 需要的依赖
 RUN apk add --no-cache libc6-compat
 
+# 配置 npm 使用国内镜像源
+RUN npm config set registry https://registry.npmmirror.com \
+    && npm config set disturl https://npmmirror.com/dist \
+    && npm config set sass_binary_site https://npmmirror.com/mirrors/node-sass \
+    && npm config set phantomjs_cdnurl https://npmmirror.com/mirrors/phantomjs \
+    && npm config set electron_mirror https://npmmirror.com/mirrors/electron/ \
+    && npm config set puppeteer_download_host https://npmmirror.com/mirrors
+
 WORKDIR /app
 
 # 安装依赖阶段

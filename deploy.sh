@@ -42,6 +42,42 @@ check_docker() {
     fi
 }
 
+# 配置 Docker 国内镜像源
+configure_docker_mirror() {
+    log_info "配置 Docker 国内镜像源..."
+
+    # 创建或更新 Docker daemon.json
+    sudo mkdir -p /etc/docker
+    cat << EOF | sudo tee /etc/docker/daemon.json > /dev/null
+{
+  "registry-mirrors": [
+    "https://docker.mirrors.ustc.edu.cn",
+    "https://hub-mirror.c.163.com",
+    "https://mirror.baidubce.com",
+    "https://reg-mirror.qiniu.com"
+  ],
+  "insecure-registries": [],
+  "debug": false,
+  "experimental": false,
+  "max-concurrent-downloads": 10,
+  "max-concurrent-uploads": 5
+}
+EOF
+
+    # 重启 Docker 服务
+    log_info "重启 Docker 服务..."
+    if command -v systemctl &> /dev/null; then
+        sudo systemctl daemon-reload
+        sudo systemctl restart docker
+        log_success "Docker 服务已重启"
+    else
+        log_warn "无法自动重启 Docker 服务，请手动重启"
+        log_warn "sudo systemctl restart docker"
+    fi
+
+    log_success "Docker 国内镜像源配置完成"
+}
+
 # 创建必要的目录
 create_directories() {
     log_info "创建必要的目录..."
@@ -173,6 +209,9 @@ main() {
 
     # 检查依赖
     check_docker
+
+    # 配置国内镜像源
+    configure_docker_mirror
 
     # 创建目录
     create_directories
