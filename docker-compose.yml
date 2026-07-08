@@ -43,7 +43,6 @@ services:
       - app
 
 
-volumes: []
 
 networks:
   suanshu-network:
