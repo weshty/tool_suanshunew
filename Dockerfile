@@ -1,5 +1,5 @@
 # 多阶段构建，优化镜像大小
-FROM node:20-alpine AS base
+FROM registry.cn-hangzhou.aliyuncs.com/acs/node:20-alpine AS base
 # 安装一些 Alpine Linux 需要的依赖
 RUN apk add --no-cache libc6-compat
 
