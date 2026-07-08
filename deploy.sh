@@ -48,14 +48,21 @@ configure_docker_mirror() {
 
     # 创建或更新 Docker daemon.json
     sudo mkdir -p /etc/docker
+
+    # 先备份原有配置
+    if [ -f /etc/docker/daemon.json ]; then
+        sudo cp /etc/docker/daemon.json /etc/docker/daemon.json.bak
+        log_info "已备份原有配置文件"
+    fi
+
+    # 使用更稳定的镜像源配置
     cat << EOF | sudo tee /etc/docker/daemon.json > /dev/null
 {
   "registry-mirrors": [
-    "https://docker.mirrors.ustc.edu.cn",
     "https://hub-mirror.c.163.com",
-    "https://mirror.baidubce.com",
-    "https://reg-mirror.qiniu.com"
+    "https://mirror.baidubce.com"
   ],
+  "dns": ["8.8.8.8", "8.8.4.4", "114.114.114.114"],
   "insecure-registries": [],
   "debug": false,
   "experimental": false,
@@ -69,7 +76,20 @@ EOF
     if command -v systemctl &> /dev/null; then
         sudo systemctl daemon-reload
         sudo systemctl restart docker
-        log_success "Docker 服务已重启"
+        sleep 3
+
+        # 检查 Docker 是否正常运行
+        if sudo systemctl is-active --quiet docker; then
+            log_success "Docker 服务已重启"
+        else
+            log_error "Docker 服务重启失败"
+            # 恢复备份
+            if [ -f /etc/docker/daemon.json.bak ]; then
+                sudo mv /etc/docker/daemon.json.bak /etc/docker/daemon.json
+                sudo systemctl restart docker
+                log_warn "已恢复原有配置"
+            fi
+        fi
     else
         log_warn "无法自动重启 Docker 服务，请手动重启"
         log_warn "sudo systemctl restart docker"
@@ -199,6 +219,7 @@ show_access_info() {
 # 主函数
 main() {
     local env=${1:-dev}
+    local skip_mirror=${2:-false}
 
     echo "=========================================="
     echo "  算术题生成器 Docker 部署脚本"
@@ -210,8 +231,12 @@ main() {
     # 检查依赖
     check_docker
 
-    # 配置国内镜像源
-    configure_docker_mirror
+    # 配置国内镜像源（除非跳过）
+    if [ "$skip_mirror" = "true" ]; then
+        log_warn "跳过 Docker 镜像源配置"
+    else
+        configure_docker_mirror
+    fi
 
     # 创建目录
     create_directories
@@ -236,6 +261,9 @@ case "$1" in
     "prod")
         main prod
         ;;
+    "prod-no-mirror")
+        main prod true
+        ;;
     "stop")
         log_info "停止服务..."
         docker-compose down
@@ -259,16 +287,17 @@ case "$1" in
         check_services
         ;;
     *)
-        echo "用法: $0 [dev|prod|stop|restart|logs|status|update]"
+        echo "用法: $0 [dev|prod|prod-no-mirror|stop|restart|logs|status|update]"
         echo ""
         echo "命令说明："
-        echo "  dev     - 开发环境部署"
-        echo "  prod    - 生产环境部署"
-        echo "  stop    - 停止所有服务"
-        echo "  restart - 重启所有服务"
-        echo "  logs    - 查看实时日志"
-        echo "  status  - 检查服务状态"
-        echo "  update  - 更新并重启服务"
+        echo "  dev             - 开发环境部署"
+        echo "  prod            - 生产环境部署"
+        echo "  prod-no-mirror  - 生产环境部署（跳过镜像源配置）"
+        echo "  stop            - 停止所有服务"
+        echo "  restart         - 重启所有服务"
+        echo "  logs            - 查看实时日志"
+        echo "  status          - 检查服务状态"
+        echo "  update          - 更新并重启服务"
         exit 1
         ;;
 esac
