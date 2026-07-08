@@ -23,8 +23,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
-    depends_on:
-      - redis
+    depends_on: []
 
   # Nginx 反向代理
   nginx:
@@ -43,42 +42,8 @@ services:
     depends_on:
       - app
 
-  # Redis 缓存（可选）
-  redis:
-    image: redis:7-alpine
-    container_name: suanshu-redis
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-      - ./redis.conf:/etc/redis/redis.conf:ro
-    networks:
-      - suanshu-network
-    command: redis-server --appendonly yes
 
-  # PostgreSQL 数据库（可选，如果需要存储用户数据）
-  postgres:
-    image: postgres:15-alpine
-    container_name: suanshu-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: suanshu
-      POSTGRES_USER: suanshu
-      POSTGRES_PASSWORD: your_password_here
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    networks:
-      - suanshu-network
-
-volumes:
-  redis_data:
-    driver: local
-  postgres_data:
-    driver: local
+volumes: []
 
 networks:
   suanshu-network:
